@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GIF89a Disposal &amp; Platform Byte-Budget Inspector — Interactive Playground</title>
+  <meta name="description" content="Zero-upload browser GIF89a binary inspector: check disposal=2 alpha safety, frame delays, Slack 128 KiB, Discord 256 KB / 512 KiB, Twitch 112px, and Email 1 MB limits.">
+  <style>
+    :root{--bg:#0b0c0f;--card:#13151a;--raised:#1b1f27;--ink:#f3f4f6;--muted:#9aa3b2;--accent:#ff5a2c;--ok:#34d399;--err:#f87171;--line:#262b36}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 system-ui,-apple-system,sans-serif}
+    main{max-width:920px;margin:0 auto;padding:36px 20px 64px}
+    h1{margin:0 0 8px;font-size:clamp(1.7rem,3.5vw,2.3rem);line-height:1.15}
+    p.lead{margin:0 0 24px;color:var(--muted)}
+    a{color:#ff845f}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+    .drop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;cursor:pointer;position:relative}
+    .btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .meta{margin:14px 0 0;padding:12px;border-radius:8px;background:var(--raised);font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+    .meta strong{color:var(--ink)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+    .slot{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:6px}
+    .pass{color:var(--ok);font-weight:700} .fail{color:var(--err);font-weight:700}
+    .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:14px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GIF89a Alpha Disposal &amp; Byte-Budget Inspector</h1>
+    <p class="lead">Zero-upload browser playground for <code>gif89a-alpha-budget-kit</code> (MIT). Inspect raw GIF89a headers, <code>disposal=2</code> alpha safety, and Slack/Discord/Twitch/Email byte limits locally — powered by the specs behind <a href="https://offlinegifeditor.com/">Offline GIF Editor</a>.</p>
+
+    <section class="panel">
+      <div class="drop">
+        <div>
+          <strong>Drop or select any local .gif file</strong>
+          <div style="color:var(--muted);font-size:13px">0 bytes uploaded — parsed directly in browser memory via ES module <code>src/inspect-gif89a.mjs</code>.</div>
+        </div>
+        <label class="btn">Inspect Local GIF<input type="file" id="file" accept=".gif,image/gif" aria-label="Select a GIF file to inspect"></label>
+      </div>
+      <div class="meta" id="meta">Ready — pick any local GIF file to inspect raw header, frame count, duration, <code>disposal=2</code> status, and exact byte caps.</div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin:0 0 8px;font-size:18px">Need to Fix a Failing GIF Locally?</h2>
+      <p style="margin:0;color:var(--muted)">Every budget check links directly to the matching zero-upload browser editor (0 watermark, 0 login):</p>
+      <div class="links">
+        <a href="https://offlinegifeditor.com/">Offline GIF Editor Hub</a>
+        <a href="https://offlinegifeditor.com/discord-gif-compressor">Discord 256 KB Auto-Fit</a>
+        <a href="https://offlinegifeditor.com/slack-emoji-maker">Slack 128 KiB Emoji Maker</a>
+        <a href="https://offlinegifeditor.com/gif-background-remover">GIF Background Remover</a>
+        <a href="https://offlinegifeditor.com/crop-gif">Circle Crop GIF (disposal=2)</a>
+        <a href="https://github.com/soler-yang/gif89a-alpha-budget-kit">GitHub Repository (MIT)</a>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { inspectGif89a, evaluatePlatformBudgets } from "../src/index.mjs";
+    const fileInput = document.getElementById("file");
+    const meta = document.getElementById("meta");
+    const grid = document.getElementById("grid");
+
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files?.[0];
+      if (!f) return;
+      try {
+        const info = inspectGif89a(await f.arrayBuffer());
+        const checks = evaluatePlatformBudgets(info);
+        meta.innerHTML = `<strong>${f.name}</strong> · ${info.header} · ${info.width}×${info.height} px · ${info.frameCount} frames · ${info.durationSec}s · ${(info.bytes / 1024).toFixed(1)} KB (${info.bytes} B)<br>Alpha: <strong>${info.hasTransparency ? (info.alphaDisposalSafe ? "disposal=2 SAFE" : "WARNING: " + info.alphaGhostRiskFrames + " transparent frame(s) missing disposal=2") : "Opaque"}</strong> · Disposals: [${info.disposalTypes.join(", ") || "none"}]`;
+        grid.innerHTML = checks.map(c => `<div class="slot"><strong>${c.name}</strong><span class="${c.pass ? "pass" : "fail"}">${c.pass ? "PASS" : "FAIL: " + c.reasons.join("; ")}</span><a href="${c.toolUrl}">Open Offline Fixer →</a></div>`).join("");
+      } catch (err) {
+        meta.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

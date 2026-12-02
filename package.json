@@ -1,0 +1,36 @@
+{
+  "name": "gif89a-alpha-budget-kit",
+  "version": "1.0.0",
+  "description": "Zero-dependency GIF89a disposal=2 alpha-safety binary inspector and Discord/Slack/Twitch/Email byte-budget compliance kit.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./inspect": "./src/inspect-gif89a.mjs",
+    "./budgets": "./src/platform-budgets.mjs"
+  },
+  "bin": {
+    "gif89a-check": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "gif",
+    "gif89a",
+    "disposal",
+    "transparency",
+    "discord-emoji",
+    "slack-emoji",
+    "twitch-emote",
+    "browser",
+    "zero-dependency"
+  ],
+  "author": "rockyyang",
+  "license": "MIT",
+  "homepage": "https://soler-yang.github.io/gif89a-alpha-budget-kit/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/soler-yang/gif89a-alpha-budget-kit.git"
+  }
+}
